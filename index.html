@@ -293,7 +293,7 @@ function fit(c){const r=c.getBoundingClientRect();c.width=r.width*DPR;c.height=r
    ========================================================= */
 const terrain=document.getElementById("terrain"), hud=document.getElementById("hud"), radar=document.getElementById("radar");
 const tctx=terrain.getContext("2d");
-const MAP=512, MASK=511, HSCALE=150;
+const MAP=1024, MASK=1023, HALF=512, HSCALE=150;
 const hmap=new Float32Array(MAP*MAP), heatm=new Float32Array(MAP*MAP);
 // tileable value noise
 function hash(x,y){let h=(x*374761393+y*668265263)^0x5bd1e995;h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967295;}
@@ -301,15 +301,15 @@ function vnoise(x,y,per){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi
   const g=(a,b)=>hash(((a%per)+per)%per,((b%per)+per)%per);
   const a=g(xi,yi),b=g(xi+1,yi),c=g(xi,yi+1),d=g(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
 for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){
-  let s=0,amp=1,f=4,tot=0;for(let o=0;o<6;o++){s+=vnoise(x/MAP*f,y/MAP*f,f)*amp;tot+=amp;amp*=.5;f*=2;}
+  let s=0,amp=1,f=8,tot=0;for(let o=0;o<8;o++){s+=vnoise(x/MAP*f,y/MAP*f,f)*amp;tot+=amp;amp*=.5;f*=2;}
   let h=s/tot; h=Math.pow(Math.max(0,h-.22)/.78,1.6); // valleys + sharp ridges
   hmap[y*MAP+x]=h;
 }
 // project targets placed on the map
-const TPOS=[[96,80],[300,60],[430,170],[250,250],[70,330],[380,400],[180,450]];
+const TPOS=[[96,80],[300,60],[430,170],[250,250],[70,330],[380,400],[180,450]].map(([x,y])=>[x*2,y*2]);
 PROJECTS.forEach((p,i)=>{p.tx=TPOS[i][0];p.ty=TPOS[i][1];p.conf=.91+((i*37)%8)/100;});
-PROJECTS.forEach(p=>{for(let dy=-18;dy<=18;dy++)for(let dx=-18;dx<=18;dx++){const d=Math.hypot(dx,dy);if(d>18)continue;
-  const k=((p.ty+dy)&MASK)*MAP+((p.tx+dx)&MASK);heatm[k]=Math.max(heatm[k],Math.pow(1-d/18,1.5));}});
+PROJECTS.forEach(p=>{for(let dy=-26;dy<=26;dy++)for(let dx=-26;dx<=26;dx++){const d=Math.hypot(dx,dy);if(d>26)continue;
+  const k=((p.ty+dy)&MASK)*MAP+((p.tx+dx)&MASK);heatm[k]=Math.max(heatm[k],Math.pow(1-d/26,1.5));}});
 // palettes
 function ironbow(t){t=Math.max(0,Math.min(1,t));const S=[[0,[4,2,12]],[.22,[46,8,96]],[.42,[150,18,120]],[.6,[222,60,40]],[.78,[250,150,20]],[.92,[255,225,90]],[1,[255,255,235]]];
   for(let i=1;i<S.length;i++)if(t<=S[i][0]){const a=S[i-1],b=S[i],u=(t-a[0])/(b[0]-a[0]);return a[1].map((v,j)=>v+(b[1][j]-v)*u);}return S[6][1];}
@@ -322,17 +322,24 @@ for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){const i=y*MAP+x,h=hmap[i];
   const sx=hmap[y*MAP+((x+1)&MASK)]-hmap[y*MAP+((x-1)&MASK)], sy=hmap[((y+1)&MASK)*MAP+x]-hmap[((y-1)&MASK)*MAP+x];
   const l=Math.max(0,Math.min(1,.55-(sx*2.2+sy*1.4)*4));
   const ht=heatm[i];
-  COL.thermal[i]=pack(ironbow(.04+h*.34+l*.16+ht*.62+hash(x,y)*.03));
-  let c=daylight(h,l); if(ht>0){const g=[255,200,120];c=c.map((v,j)=>v+(g[j]-v)*ht*.85);} COL.color[i]=pack(c);
+  const gr=hash(x*7+3,y*13+1)*.5+hash(x>>1,y>>1)*.5, band=(h*22)%1, iso=band<.06?-.07:0;
+  COL.thermal[i]=pack(ironbow(h<.035?.05+l*.05+gr*.03:.06+h*.48+l*.24+ht*.6+gr*.06+iso*(1-ht)));
+  let c=daylight(h,l); c=c.map(v=>v*(.9+gr*.2));
+  const slope=Math.hypot(sx,sy)*MAP*.05;
+  if(slope>.9&&h>.06){const rk=Math.min(1,(slope-.9)*1.5),g2=(110+gr*40)*(.45+.75*l);c=c.map(v=>v+(g2-v)*rk);}
+  if(h>.05&&h<.42&&slope<.9&&hash(x*3+11,y*5+7)>.82){c=c.map((v,j)=>v*(.55+.1*j*0)+(j===1?6:0));}
+  if(h<.035){const wv=.5+.5*l;c=[30*wv+20,70*wv+30,95*wv+45];}
+  if(h>.62){const sn=Math.min(1,(h-.62)/.12)*(.55+.45*l);c=c.map(v=>v+(245-v)*sn);}
+  if(ht>0){const g=[255,200,120];c=c.map((v,j)=>v+(g[j]-v)*ht*.85);} COL.color[i]=pack(c);
 }
 const SKY={thermal:[[10,4,26],[60,14,70]],color:[[70,110,160],[220,170,140]]};
 let mode="thermal";
 modeBtn.onclick=()=>{mode=mode==="thermal"?"color":"thermal";modeBtn.textContent=mode==="thermal"?"Switch to color view":"Switch to thermal view";};
 
 // camera
-const cam={x:200,y:300,phi:0,h:120,horizon:0};
+const cam={x:400,y:600,phi:0,h:120,horizon:0};
 let BW=0,BH=0,img=null,buf=null,ybuf=null,HUD=null;
-function sizeHub(){const r=terrain.getBoundingClientRect();BW=Math.max(240,Math.min(520,Math.round(r.width/2.4)));BH=Math.round(BW*r.height/r.width);
+function sizeHub(){const r=terrain.getBoundingClientRect();BW=Math.max(320,Math.min(1280,Math.round(r.width/1.15)));BH=Math.round(BW*r.height/r.width);
   terrain.width=BW;terrain.height=BH;img=tctx.createImageData(BW,BH);buf=new Uint32Array(img.data.buffer);ybuf=new Float32Array(BW);HUD=fit(hud);}
 sizeHub();
 let steer={x:0,y:0,active:false}, lastMove=0, hot=-1, boxes=[];
@@ -351,13 +358,15 @@ function renderTerrain(){
   for(let y=0;y<BH;y++){const u=Math.min(1,y/(cam.horizon+1));const c=pack(sky[0].map((v,j)=>v+(sky[1][j]-v)*u));buf.fill(c,y*BW,(y+1)*BW);}
   ybuf.fill(BH);
   const s=Math.sin(cam.phi),c=Math.cos(cam.phi), scaleH=BH*.9, maxD=700, fogC=sky[1];
-  let z=1,dz=1;
+  let z=1,dz=.8;
   while(z<maxD){
     let plx=-c*z-s*z+cam.x, ply=s*z-c*z+cam.y;
     const prx=c*z-s*z+cam.x, pry=-s*z-c*z+cam.y, dx=(prx-plx)/BW, dy=(pry-ply)/BW, inv=scaleH/z, fog=Math.min(1,Math.pow(z/maxD,1.6));
     for(let i=0;i<BW;i++){
-      const k=((ply|0)&MASK)*MAP+((plx|0)&MASK);
-      const hs=(cam.h-hmap[k]*HSCALE)*inv+cam.horizon;
+      const ix=Math.floor(plx),iy=Math.floor(ply),fx=plx-ix,fy=ply-iy,x0=ix&MASK,x1=(ix+1)&MASK,y0=(iy&MASK)*MAP,y1=((iy+1)&MASK)*MAP;
+      const k=(fy<.5?y0:y1)+(fx<.5?x0:x1);
+      const ha=hmap[y0+x0]+(hmap[y0+x1]-hmap[y0+x0])*fx, hb=hmap[y1+x0]+(hmap[y1+x1]-hmap[y1+x0])*fx;
+      const hs=(cam.h-(ha+(hb-ha)*fy)*HSCALE)*inv+cam.horizon;
       if(hs<ybuf[i]){
         let v=col[k]; if(fog>0.02){const r=v&255,g=(v>>8)&255,b=(v>>16)&255;v=pack([r+(fogC[0]-r)*fog,g+(fogC[1]-g)*fog,b+(fogC[2]-b)*fog]);}
         const top=Math.max(0,hs|0);for(let y=top;y<ybuf[i];y++)buf[y*BW+i]=v;
@@ -365,9 +374,13 @@ function renderTerrain(){
       }
       plx+=dx;ply+=dy;
     }
-    z+=dz;dz+=.012;
+    z+=dz;dz+=.009;
   }
   tctx.putImageData(img,0,0);
+  if(mode==="color"){const rel=Math.atan2(Math.sin(1.1-cam.phi),Math.cos(1.1-cam.phi)),sxp=BW/2-rel/.9*BW/2;
+    if(sxp>-BW*.6&&sxp<BW*1.6){const g=tctx.createRadialGradient(sxp,cam.horizon-BH*.04,0,sxp,cam.horizon-BH*.04,BH*.55);
+      g.addColorStop(0,"rgba(255,236,200,.55)");g.addColorStop(.25,"rgba(255,190,140,.22)");g.addColorStop(1,"rgba(255,170,120,0)");
+      tctx.globalCompositeOperation="screen";tctx.fillStyle=g;tctx.fillRect(0,0,BW,BH);tctx.globalCompositeOperation="source-over";}}
 }
 
 function bracket(x,cx,cy,s,col,dashed){const q=s/2,L=Math.max(6,s*.22);x.strokeStyle=col;x.lineWidth=2;x.setLineDash(dashed?[3,4]:[]);
@@ -386,7 +399,7 @@ function renderHUD(now){
   x.globalAlpha=1;
   const items=[];
   PROJECTS.forEach((p,i)=>{
-    let dx=p.tx-cam.x, dy=p.ty-cam.y; dx=((dx+256)%512+512)%512-256; dy=((dy+256)%512+512)%512-256;
+    let dx=p.tx-cam.x, dy=p.ty-cam.y; dx=((dx+HALF)%MAP+MAP)%MAP-HALF; dy=((dy+HALF)%MAP+MAP)%MAP-HALF;
     const z=dx*fw[0]+dy*fw[1], lat=dx*rt[0]+dy*rt[1], gh=ground(p.tx,p.ty)+6;
     items.push({p,i,z,lat,gh,dist:Math.hypot(dx,dy),bear:Math.atan2(lat,z)});
   });
@@ -396,7 +409,7 @@ function renderHUD(now){
       const bx=(lat/z+1)/2*BW*sx, by=((cam.h-gh)*(BH*.9)/z+cam.horizon)*sy;
       if(by<-40||by>h+40)return;
       const size=Math.max(40,Math.min(190,7000/z));
-      let occluded=false;{let dx2=p.tx-cam.x,dy2=p.ty-cam.y;dx2=((dx2+256)%512+512)%512-256;dy2=((dy2+256)%512+512)%512-256;
+      let occluded=false;{let dx2=p.tx-cam.x,dy2=p.ty-cam.y;dx2=((dx2+HALF)%MAP+MAP)%MAP-HALF;dy2=((dy2+HALF)%MAP+MAP)%MAP-HALF;
         for(let k=1;k<30;k++){const u=k/30;if(ground(cam.x+dx2*u,cam.y+dy2*u)>cam.h+(gh+10-cam.h)*u){occluded=true;break;}}}
       const conf=p.conf.toFixed(2);
       const g=x.createLinearGradient(0,by-260,0,by);g.addColorStop(0,"rgba(255,255,255,0)");g.addColorStop(1,col);
@@ -422,14 +435,14 @@ function renderHUD(now){
   R.strokeStyle="rgba(255,255,255,.4)";R.lineWidth=1;R.beginPath();R.arc(60,60,56,0,7);R.moveTo(60,4);R.lineTo(60,116);R.moveTo(4,60);R.lineTo(116,60);R.stroke();
   R.beginPath();R.arc(60,60,28,0,7);R.stroke();
   R.fillStyle="rgba(255,255,255,.08)";R.beginPath();R.moveTo(60,60);R.arc(60,60,56,-Math.PI/2-.5,-Math.PI/2+.5);R.fill();
-  items.forEach(({p,lat,z,i})=>{const rx=60+lat/300*56, ry=60-z/300*56;if(Math.hypot(rx-60,ry-60)>56)return;R.fillStyle=p.color;R.beginPath();R.arc(rx,ry,hot===i?5:3.5,0,7);R.fill();});
+  items.forEach(({p,lat,z,i})=>{const rx=60+lat/650*56, ry=60-z/650*56;if(Math.hypot(rx-60,ry-60)>56)return;R.fillStyle=p.color;R.beginPath();R.arc(rx,ry,hot===i?5:3.5,0,7);R.fill();});
   R.fillStyle="#fff";R.beginPath();R.moveTo(60,54);R.lineTo(55,64);R.lineTo(65,64);R.fill();
   tele.textContent=mode==="thermal"?"Thermal view":"Color view";
   hud.style.cursor=boxes.some(b=>mouse.x>b.x-b.s/2-8&&mouse.x<b.x+b.s/2+8&&mouse.y>b.y-b.s/2-8&&mouse.y<b.y+b.s/2+28)?"pointer":"crosshair";
 }
 
 let landing=null;
-function bearingTo(p){let dx=p.tx-cam.x,dy=p.ty-cam.y;dx=((dx+256)%512+512)%512-256;dy=((dy+256)%512+512)%512-256;return {phi:Math.atan2(-dx,-dy),dist:Math.hypot(dx,dy)};}
+function bearingTo(p){let dx=p.tx-cam.x,dy=p.ty-cam.y;dx=((dx+HALF)%MAP+MAP)%MAP-HALF;dy=((dy+HALF)%MAP+MAP)%MAP-HALF;return {phi:Math.atan2(-dx,-dy),dist:Math.hypot(dx,dy)};}
 const angDiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d;};
 let parked=null;
 function land(p){if(parked&&parked===p){location.hash=p.id;return;}
