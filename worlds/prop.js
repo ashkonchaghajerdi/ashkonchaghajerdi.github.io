@@ -172,7 +172,16 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;idle+=dt;
   const held=drag&&!drag.orbit,grab=held||slid,target=grab?0:opt?9:5;omega+=(target-omega)*Math.min(1,dt*(grab?14:1.8));if(grab&&omega<.05)omega=0;
   if(held){const d=Math.atan2(Math.sin(drag.to-ang),Math.cos(drag.to-ang));ang+=d*Math.min(1,dt*12);drag.to+=0;}else ang+=omega*dt;
   if(slid)idle=0;if(!drag&&!slid&&idle>2.5)yaw+=dt*.06;flash=Math.max(0,flash-dt*1.2);
-  if(opt){opt.step(40);g={...opt.best().g};ev=evalProp(g);setNum();if(opt.n>=opt.N)finish();}
+  if(opt){const RUN=4.4;opt.t=(opt.t||0)+dt;
+    if(opt.n<opt.N){const want=Math.min(opt.N,Math.floor(opt.N*Math.min(1,opt.t/RUN)));
+      const cand=want>opt.n?opt.step(want-opt.n):null;
+      if(cand&&(!opt.ls||opt.t-opt.ls>.11)){opt.show=cand;opt.ls=opt.t;}
+      if(opt.show)g={...opt.show};ev=evalProp(g);setNum();
+      const be=evalProp(opt.best().g),bd=(be.eff/STOCK.e.eff-1)*100;
+      $(".cap").textContent=`Trying shape ${opt.n.toLocaleString()} of ${opt.N.toLocaleString()}. Best so far ${bd>=0?"+":"−"}${Math.abs(bd).toFixed(1)}%`;}
+    else{if(!opt.m0){opt.m0={...g};opt.mt=0;}opt.mt+=dt;const u=Math.min(1,opt.mt/.6),e=u*u*(3-2*u),b=opt.best().g;
+      g={};for(const k in b)g[k]=opt.m0[k]+(b[k]-opt.m0[k])*e;ev=evalProp(g);setNum();$(".cap").textContent="Landing on the best shape";
+      if(u>=1)finish();}}
   draw();raf=requestAnimationFrame(loop);}
 setNum();resize();
 if(!RM)raf=requestAnimationFrame(loop);else draw();
