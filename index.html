@@ -87,7 +87,7 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 .chrome a:hover{background:rgba(255,255,255,.16)}
 .chrome a[hidden]{display:none}
 .chrome .sm{display:none}.chrome button,.chrome a{white-space:nowrap}
-@media (max-width:820px){.chrome .lg{display:none}.chrome .sm{display:inline}.chrome{left:16px;right:16px}}
+@media (max-width:820px){.chrome .lg{display:none}.chrome .sm{display:inline}.chrome{left:12px;right:12px}.chrome .cr{gap:6px}.chrome button,.chrome a,.chrome #factsBtn{font-size:14px;padding:9px 12px}.chrome #factsBtn svg{display:none}}
 .chrome button{pointer-events:auto;font-size:15px;padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.08);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .chrome button:hover{background:rgba(255,255,255,.16)}
 .title{position:absolute;left:32px;bottom:30px;z-index:4;pointer-events:none}
@@ -95,7 +95,7 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 .title p{font-family:var(--s);font-style:italic;font-size:clamp(18px,2vw,26px);color:var(--mist);margin-top:8px;max-width:30ch}
 
 /* how-to pill */
-#howto{position:fixed;top:24px;left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:10px;padding:10px 18px 10px 12px;border-radius:999px;background:var(--accent);color:#0a0a12;font-weight:650;font-size:16px;line-height:1.2;box-shadow:0 6px 30px rgba(0,0,0,.45),0 0 0 4px color-mix(in srgb,var(--accent) 30%,transparent);pointer-events:none;max-width:calc(100% - 700px);animation:howIn .5s cubic-bezier(.2,.9,.3,1.3)}
+#howto{position:fixed;top:24px;left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:10px;padding:10px 18px 10px 12px;border-radius:999px;background:var(--accent);color:#0a0a12;font-weight:650;font-size:16px;line-height:1.2;box-shadow:0 6px 30px rgba(0,0,0,.45),0 0 0 4px color-mix(in srgb,var(--accent) 30%,transparent);pointer-events:none;max-width:calc(100% - 64px);animation:howIn .5s cubic-bezier(.2,.9,.3,1.3)}
 #howto[hidden]{display:none}
 #howto svg{width:26px;height:26px;flex:none;overflow:visible}
 #howto path{fill:#0a0a12}
@@ -225,7 +225,7 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 <!-- shared chrome -->
 <div class="chrome" id="chrome" hidden>
   <button id="backBtn"><span class="lg">Back to all projects</span><span class="sm">Back</span></button>
-  <span class="cr"><a id="codeBtn" target="_blank" rel="noopener"><span class="lg">View code on GitHub</span><span class="sm">Code</span></a><button id="factsBtn"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 9v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="6.2" r="1.2" fill="currentColor"/></svg><span class="lg">Details and results</span><span class="sm">Details</span></button></span>
+  <span class="cr"><span id="extLinks" class="cr"></span><button id="factsBtn"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 9v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="6.2" r="1.2" fill="currentColor"/></svg><span class="lg">Details and results</span><span class="sm">Details</span></button></span>
 </div>
 <div id="howto" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="ping" cx="9" cy="8" r="5"/><path d="M9 8v8.5l-2-1.6a1.4 1.4 0 0 0-2 2L9 22h8l1.6-6.2a2 2 0 0 0-1.3-2.4L12 12V8a1.5 1.5 0 0 0-3 0z"/></svg><span id="howtoText"></span></div>
 
@@ -255,25 +255,25 @@ const PROJECTS = [
           "Confidence-weighted smoothing to cut keypoint jitter.",
           "Scores shot consistency with pairwise Dynamic Time Warping across 6 joint-angle time series (elbows, knees, shoulders), giving per-joint and overall scores."],
    stack:"Flutter, Google ML Kit, SQLite", repo:"github.com/ashcash6/HooperMetrics"},
-  {id:"warm", how:"Press start, then move around the dark screen and listen.", name:"Warmer", tag:"for blind users", color:"#ffd166", world:"w-warm",
+  {id:"warm", appstore:"", how:"Press start, then move around the dark screen and listen.", name:"Warmer", tag:"for blind users", color:"#ffd166", world:"w-warm",
    role:"YC Consumer Mobile Hackathon, 2-person team, Nov 2026",
    facts:["React Native iPhone app that lets blind users operate silent touchscreens like restaurant kiosks.",
           "MediaPipe tracks the user's fingertip about 30 times per second, and haptics that strengthen near the target guide the finger to the right button.",
           "Gemini vision finds buttons on screens it has never seen, and GPT turns a spoken goal into a multi-step plan, guiding each new screen in about 3 seconds."],
    stack:"React Native, MediaPipe, Gemini, GPT", repo:"github.com/DuckyDillBill/warmer"},
-  {id:"swipe", how:"Swipe the card right to add it, left to skip.", name:"CalSwipes", tag:"on the App Store", color:"#7ef0c4", world:null,
+  {id:"swipe", appstore:"https://apps.apple.com/us/app/calswipes/id6815878177", how:"Swipe the card right to add it, left to skip.", name:"CalSwipes", tag:"on the App Store", color:"#7ef0c4", world:null,
    role:"Co-Founder, Aug 2026 to present",
    facts:["iOS app with 350+ App Store downloads that helps UC Berkeley students find dining-hall meals, with an optimization algorithm that builds meals to hit calorie and macro targets.",
           "Multi-agent dining assistant built with Google ADK and Gemini on Vertex AI: a planner routes questions to menu, nutrition, and policy agents over a Postgres menu database, served from a private Cloud Run service.",
           "Interviewed 20 students and shipped their top requests: an AI tray scanner and a top-dishes-per-station view. Cut assistant response time 40%."],
    stack:"Swift, FastAPI, Google Cloud, Gemini", repo:"github.com/ashcash6/CalSwipes"},
-  {id:"prop", how:"Drag a blade or use the sliders to reshape the prop.", name:"Viridis", tag:"drone propulsion", color:"#9ad1ff", world:null,
+  {id:"prop", site:"https://viridisuav.com/", how:"Drag a blade or use the sliders to reshape the prop.", name:"Viridis", tag:"drone propulsion", color:"#9ad1ff", world:null,
    role:"Co-Founder, Software Lead, May 2026 to present",
    facts:["US drone propulsion startup making custom props for existing motors.",
           "Propeller design tool using blade element momentum theory that searches thousands of blade shapes for a customer's exact motor. In simulation, designs came out about 3% more efficient than the best off-the-shelf prop.",
           "Drone search simulators for search-and-rescue and drifting algae blooms using Fourier-based ergodic search with Bayesian map updates. Beat a lawnmower sweep on 16 of 20 maps with about 30% fewer steps.",
           "Behavior cloning policy in PyTorch trained on 26K expert demonstrations (94% action accuracy) that matched the ergodic planner with fewer failures at about half the compute."],
-   stack:"Python, PyTorch", repo:"github.com/ashcash6/algae-bloom-sim"},
+   stack:"Python, PyTorch", repo:""},
   {id:"leash", how:"Flip the switch to turn Leash off and on.", name:"Leash", tag:"agent security", color:"#ff6b9a", world:null,
    role:"Super{set} Hackathon, 2-person team, Dec 2026",
    facts:["Open-source MCP gateway that checks every AI agent tool call against the data's provenance and live customer consent from Ketch, using deterministic rules with a median check time under 1 ms.",
@@ -286,7 +286,7 @@ const PROJECTS = [
           "Accepted into Prof. Negar Mehr's ICON Lab at Berkeley AI Research based on this project.",
           "Joining with the team to study how LLM agents behave in eBay-style markets: which agents trade best, and which lie or cheat."],
    stack:"Python, LLM APIs", repo:"github.com/RonKat2008/simulization"},
-  {id:"bio", how:"Drag the pink protein into the groove of the green one.", name:"Sprenger Lab", tag:"computational biology", color:"#a6f06a", world:null,
+  {id:"bio", paper:"https://doi.org/10.64898/2026.10.30.763206", how:"Drag the pink protein into the groove of the green one.", name:"Sprenger Lab", tag:"computational biology", color:"#a6f06a", world:null,
    role:"Computational Biology Research, CU Boulder, Jun to Jul 2025",
    facts:["Co-authored a bioRxiv preprint on an sTREM2 to TG2 binding site in Alzheimer's, being submitted to Nature Communications.",
           "Automated Python pipeline running 1,000+ protein-protein docking simulations across 10 docking algorithms.",
@@ -510,6 +510,11 @@ function openFacts(p){
   facts.classList.add("open");
 }
 const wmod=document.getElementById("w-mod");
+function placeHow(){if(howto.hidden)return;const L=backBtn.getBoundingClientRect().right+16,R=document.querySelector("#chrome > .cr").getBoundingClientRect().left-16,gap=R-L;
+  howto.style.maxWidth="";howto.style.left="";howto.style.top="";
+  if(gap>=300&&innerWidth>820){howto.style.maxWidth=gap+"px";howto.style.left=(L+gap/2)+"px";howto.style.top="24px";}
+  else{howto.style.top=innerWidth>820?"76px":"";howto.style.left="50%";howto.style.maxWidth="calc(100% - 32px)";}}
+addEventListener("resize",placeHow);
 let mounted=null;
 function route(){
   if(mounted){try{WORLDS[mounted].unmount();}catch(e){} wmod.innerHTML="";mounted=null;}
@@ -519,6 +524,7 @@ function route(){
   howto.hidden=true;
   if(!p){active="hub";hub.classList.add("on");chrome.hidden=true;return;}
   howtoText.textContent=p.how;howto.hidden=false;
+  requestAnimationFrame(placeHow);
   clearTimeout(window._howT); if(matchMedia("(max-width:820px)").matches){window._howT=setTimeout(()=>howto.hidden=true,5000);addEventListener("pointerdown",()=>{howto.hidden=true;},{once:true,capture:true});}
   chrome.hidden=false;
   document.documentElement.style.setProperty("--accent",p.color);
@@ -528,7 +534,11 @@ function route(){
     mounted=p.id;try{WORLDS[p.id].mount(el,{color:p.color,reduceMotion,project:p,openFacts:()=>openFacts(p)});}catch(e){console.error(e);}
   } else {active="soon";soonName.textContent=p.name;soonName.style.color=p.color;document.getElementById("w-soon").classList.add("on");openFacts(p);}
   chrome.dataset.id=p.id;
-  if(p.repo){codeBtn.hidden=false;codeBtn.href="https://"+p.repo;}else codeBtn.hidden=true;
+  const L=[];if(p.site)L.push([p.site,"Visit "+p.site.replace(/^https?:\/\//,"").replace(/\/$/,""),"Website"]);
+  if(p.repo)L.push(["https://"+p.repo,"View code on GitHub","Code"]);
+  if(p.appstore)L.push([p.appstore,"Get it on the App Store","App Store"]);
+  if(p.paper)L.push([p.paper,"Read the preprint","Preprint"]);
+  extLinks.innerHTML=L.map(([u,lg,sm])=>`<a href="${u}" target="_blank" rel="noopener"><span class="lg">${lg}</span><span class="sm">${sm}</span></a>`).join("");
 }
 backBtn.onclick=()=>{location.hash="";};
 factsBtn.onclick=()=>openFacts(PROJECTS.find(q=>q.id===chrome.dataset.id));
