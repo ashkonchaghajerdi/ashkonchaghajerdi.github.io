@@ -112,7 +112,12 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 #facts li{font-size:16px;line-height:1.5;padding-left:18px;position:relative}
 #facts li::before{content:"";position:absolute;left:0;top:.62em;width:7px;height:7px;border-radius:50%;background:var(--accent)}
 #facts .stack{margin-top:24px;font-size:14px;color:#555a8a}
-#facts .repo{display:inline-block;margin-top:18px;font-weight:600}
+#facts .flinks{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 26px}
+#facts .flinks:empty{display:none}
+#facts .flinks a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:#14173d;color:#fff;font-weight:650;font-size:15px;text-decoration:none}
+#facts .flinks a:first-child{background:var(--accent);color:#0a0a12}
+#facts .flinks a:hover{filter:brightness(1.12)}
+#facts .flinks svg{width:16px;height:16px;flex:none}
 #closeFacts{position:absolute;top:24px;right:24px;font-size:15px;padding:10px 16px;border-radius:999px;background:#e3e2f7}
 
 /* HooperMetrics */
@@ -225,7 +230,7 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 <!-- shared chrome -->
 <div class="chrome" id="chrome" hidden>
   <button id="backBtn"><span class="lg">Back to all projects</span><span class="sm">Back</span></button>
-  <span class="cr"><span id="extLinks" class="cr"></span><button id="factsBtn"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 9v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="6.2" r="1.2" fill="currentColor"/></svg><span class="lg">Details and results</span><span class="sm">Details</span></button></span>
+  <span class="cr"><button id="factsBtn"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 9v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="6.2" r="1.2" fill="currentColor"/></svg><span class="lg">Details and results</span><span class="sm">Details</span></button></span>
 </div>
 <div id="howto" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="ping" cx="9" cy="8" r="5"/><path d="M9 8v8.5l-2-1.6a1.4 1.4 0 0 0-2 2L9 22h8l1.6-6.2a2 2 0 0 0-1.3-2.4L12 12V8a1.5 1.5 0 0 0-3 0z"/></svg><span id="howtoText"></span></div>
 
@@ -233,9 +238,9 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
   <button id="closeFacts">Close</button>
   <h3 id="fTitle"></h3>
   <p class="role" id="fRole"></p>
+  <div class="flinks" id="fLinks"></div>
   <ul id="fList"></ul>
   <p class="stack" id="fStack"></p>
-  <a class="repo" id="fRepo" target="_blank" rel="noopener"></a>
 </aside>
 
 <script>window.WORLDS=window.WORLDS||{};</script>
@@ -493,7 +498,10 @@ function openFacts(p){
   fTitle.textContent=p.name; fRole.textContent=p.role;
   fList.innerHTML=p.facts.map(f=>`<li>${f}</li>`).join("");
   fStack.textContent=p.stack?("Built with "+p.stack):"";
-  if(p.repo){fRepo.hidden=false;fRepo.textContent=p.repo;fRepo.href="https://"+p.repo;}else fRepo.hidden=true;
+  const ar='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const L=[];if(p.appstore)L.push([p.appstore,"Get it on the App Store"]);if(p.paper)L.push([p.paper,"Read the preprint"]);
+  if(p.site)L.push([p.site,"Visit "+p.site.replace(/^https?:\/\//,"").replace(/\/$/,"")]);if(p.repo)L.push(["https://"+p.repo,"View code on GitHub"]);
+  fLinks.innerHTML=L.map(([u,t])=>`<a href="${u}" target="_blank" rel="noopener">${t}${ar}</a>`).join("");
   facts.classList.add("open");
 }
 const wmod=document.getElementById("w-mod");
@@ -521,11 +529,6 @@ function route(){
     mounted=p.id;try{WORLDS[p.id].mount(el,{color:p.color,reduceMotion,project:p,openFacts:()=>openFacts(p)});}catch(e){console.error(e);}
   } else {active="soon";soonName.textContent=p.name;soonName.style.color=p.color;document.getElementById("w-soon").classList.add("on");openFacts(p);}
   chrome.dataset.id=p.id;
-  const L=[];if(p.site)L.push([p.site,"Visit "+p.site.replace(/^https?:\/\//,"").replace(/\/$/,""),"Website"]);
-  if(p.repo)L.push(["https://"+p.repo,"View code on GitHub","Code"]);
-  if(p.appstore)L.push([p.appstore,"Get it on the App Store","App Store"]);
-  if(p.paper)L.push([p.paper,"Read the preprint","Preprint"]);
-  extLinks.innerHTML=L.map(([u,lg,sm])=>`<a href="${u}" target="_blank" rel="noopener"><span class="lg">${lg}</span><span class="sm">${sm}</span></a>`).join("");
 }
 backBtn.onclick=()=>{location.hash="";};
 factsBtn.onclick=()=>openFacts(PROJECTS.find(q=>q.id===chrome.dataset.id));
